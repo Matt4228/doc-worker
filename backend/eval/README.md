@@ -40,6 +40,17 @@ The PDF isn't committed: download Pro Git from git-scm.com/book. The official bu
 
 The script indexes both documents under fixed ids (they show up in the document list as `[eval] ...`) and only re-indexes when the chunk settings or embedding model change. It writes `results.json` (every answer, verdict and token count) and `results.md` (the summary tables).
 
+To run one slice without overwriting the main results, use `--documents`, `--methods` and `--out`, for example `--documents excerpt --methods whole --out results-whole-no-chips`.
+
 ## Why it isn't in CI
 
 Every run calls real models and spends money, so it runs by hand with its own capped API key. The unit tests for the scoring functions ([tests/test_eval_scoring.py](../tests/test_eval_scoring.py)) do run in CI.
+
+## Results and decisions (2026-12-13)
+
+The first full run is in [results.md](results.md), and [results.json](results.json) has every answer.
+
+- **Retrieval method: embedding.** On the full 501-page book it answered 30 of 30 correctly and found an expected page for every question, at $0.0004 a question against $0.158 for sending the whole book. Hybrid was no better. Keyword search missed "how do I" questions worded differently from the book (for example "undo a rebase" against `git rebase --abort`).
+- **Top 6 chunks.** Every expected page was found, so there's no reason to change it.
+- **Whole-document threshold: 60,000 characters.** Retrieval matched whole-document answers on correctness even at 100 pages, at 1/16 of the cost, so the threshold stays low. Short documents keep whole mode because it can answer questions about the whole document, such as summaries, which this eval doesn't test.
+- **No page chips in whole mode.** Whole-mode citations were on an expected page only 32% (full book) and 38% (excerpt) of the time, mostly 6 pages early: the model used the page numbers printed in the book, not our `[Page N]` markers, and Pro Git has 6 pages of front matter. Telling it to use only the markers raised the excerpt to 52% ([results-whole-page-fix.md](results-whole-page-fix.md)), still below retrieval's 68%, so whole mode now removes page markers from answers. With no citations asked for, the model then mentioned printed page numbers in plain sentences in 12 of 17 answers, so the prompt now tells it not to mention page numbers unless the user asks about a page. That run ([results-whole-no-chips.md](results-whole-no-chips.md)) answered 17 of 17 correctly with no page numbers in any answer.
