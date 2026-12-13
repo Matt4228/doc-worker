@@ -89,7 +89,7 @@ async def answer(client, pool, document_id, pages, question, history, method, k)
         result = await ask_question(
             whole_context(pages, "\n\n".join(pages)), question, history, "whole", model=ANSWER_MODEL, client=client,
         )
-        text, sources = cite_whole(result.text, len(pages))
+        text, sources = cite_whole(result.text)
         retrieved = None
     else:
         async with pool.acquire() as conn:
@@ -222,11 +222,14 @@ async def main() -> int:
     parser.add_argument("--methods", default=",".join(METHODS))
     parser.add_argument("--k", type=int, default=TOP_K)
     parser.add_argument("--estimate", action="store_true", help="print the estimated cost and exit")
+    parser.add_argument("--documents", default="full,excerpt", help="which documents to run, comma-separated")
+    parser.add_argument("--out", default="results", help="output file name, without extension")
     args = parser.parse_args()
     methods = args.methods.split(",")
 
     pages = extract_pages(Path(args.pdf).read_bytes(), "application/pdf")
     documents = {"full": pages, "excerpt": pages[:args.excerpt_pages]}
+    documents = {name: doc for name, doc in documents.items() if name in args.documents.split(",")}
     questions = json.loads((HERE / "questions.json").read_text(encoding="utf-8"))
     plan = [(d, q) for d in documents for q in questions if applies(q, d, args.excerpt_pages)]
 
@@ -282,8 +285,8 @@ async def main() -> int:
         "pages": {name: len(p) for name, p in documents.items()},
         "spend": sum(r.get("cost", 0) + r.get("grader_cost", 0) for r in rows),
     }
-    (HERE / "results.json").write_text(json.dumps({"meta": meta, "rows": rows}, indent=2), encoding="utf-8")
-    (HERE / "results.md").write_text(summarize(rows, meta), encoding="utf-8")
+    (HERE / f"{args.out}.json").write_text(json.dumps({"meta": meta, "rows": rows}, indent=2), encoding="utf-8")
+    (HERE / f"{args.out}.md").write_text(summarize(rows, meta), encoding="utf-8")
     print(summarize(rows, meta))
     return 0
 

@@ -83,7 +83,7 @@ async def chat(request: ChatRequest):
     if mode == "retrieval":
         answer, sources = cite_retrieval(result.text, chunks)
     else:
-        answer, sources = cite_whole(result.text, len(row["pages"]) if row["pages"] else None)
+        answer, sources = cite_whole(result.text)
 
     # Persist with the exchange. The sources go with the answer, so a
     # reloaded chat still shows its citations.

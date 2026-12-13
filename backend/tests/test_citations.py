@@ -31,25 +31,10 @@ def test_a_list_keeps_only_its_valid_markers():
     assert cite_retrieval("Both [1, 7].", CHUNKS)[0] == "Both [[1]]."
 
 
-def test_whole_mode_pages_become_sources():
-    answer, sources = cite_whole("A [Page 4]. B [Page 2]. C [Page 4].", 10)
-    assert answer == "A [[1]]. B [[2]]. C [[1]]."
-    assert [s.page for s in sources] == [4, 2]
-    assert all(s.id is None and s.text is None for s in sources)
-
-
-def test_whole_mode_accepts_short_and_listed_forms():
-    answer, sources = cite_whole("A [p. 3]. B [Page 1, 2].", 10)
-    assert answer == "A [[1]]. B [[2]][[3]]."
-    assert [s.page for s in sources] == [3, 1, 2]
-
-
-def test_whole_mode_page_out_of_range_is_removed():
-    assert cite_whole("X [Page 900].", 300) == ("X.", [])
-
-
-def test_whole_mode_without_pages_has_no_chips():
-    assert cite_whole("X [Page 1].", None) == ("X.", [])
+def test_whole_mode_removes_page_markers():
+    # Whole-mode citations often used the page numbers printed in the
+    # document, so short documents show no chips (see eval/README.md).
+    assert cite_whole("A [Page 4]. B [p. 3]. C [Page 1, 2].") == ("A. B. C.", [])
 
 
 def test_strip_citations():

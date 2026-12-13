@@ -31,23 +31,13 @@ def cite_retrieval(answer: str, chunks: list[Retrieved]) -> tuple[str, list[Sour
     answer = _rewrite(_RETRIEVAL_MARKER, answer, lambda n: n if 1 <= n <= len(chunks) else None)
     return answer, sources
 
-def cite_whole(answer: str, page_count: int | None) -> tuple[str, list[Source]]:
-    """Nothing was retrieved, so the only check possible is that a cited
-    page exists. Each distinct page becomes a source, in order of first
-    citation. Without stored pages, every page marker is dropped."""
-    sources: list[Source] = []
-
-    def to_canonical(page: int) -> int | None:
-        if page_count is None or not 1 <= page <= page_count:
-            return None
-        for i, source in enumerate(sources, start=1):
-            if source.page == page:
-                return i
-        sources.append(Source(id=None, page=page, text=None))
-        return len(sources)
-
-    answer = _rewrite(_PAGE_MARKER, answer, to_canonical)
-    return answer, sources
+def cite_whole(answer: str) -> tuple[str, list[Source]]:
+    """Whole mode shows no page chips. The eval found its citations often
+    used the page numbers printed in the document instead of our [Page N]
+    markers (52% on the right page, against 68% for retrieval), and a chip
+    that points at the wrong page is worse than none. Any marker the model
+    writes anyway is removed."""
+    return _PAGE_MARKER.sub("", answer), []
 
 def strip_citations(text: str) -> str:
     """Remove canonical markers from a stored answer before it goes back

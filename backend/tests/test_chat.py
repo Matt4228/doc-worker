@@ -172,13 +172,13 @@ def test_short_document_uses_whole_mode(client, auth_header, fake_db, fake_ask, 
     assert "query" not in fake_retrieve
 
 
-def test_whole_mode_cites_existing_pages(client, auth_header, fake_db, fake_ask):
+def test_whole_mode_sends_page_markers_but_returns_no_chips(client, auth_header, fake_db, fake_ask):
     fake_db.fetchrow_result = doc_row(content="a\n\nb", pages=["a", "b"])
-    fake_ask["answer"] = "See [Page 2]. Not [Page 9]."
+    fake_ask["answer"] = "See [Page 2]."
     body = post(client, auth_header).json()
     assert "[Page 2]" in fake_ask["context"]
-    assert body["answer"] == "See [[1]]. Not."
-    assert body["sources"] == [{"id": None, "page": 2, "text": None}]
+    assert body["answer"] == "See."
+    assert body["sources"] == []
 
 
 def test_long_indexed_document_uses_retrieval(client, auth_header, fake_db, fake_ask, fake_retrieve):
