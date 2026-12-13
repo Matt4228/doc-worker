@@ -37,3 +37,12 @@ body {
 ::selection {
   background: color-mix(in oklab, var(--color-blue-500) 40%, transparent);
 }
+
+/* A cited passage on the page a citation jumped to: a blue line under each
+   matching line of text. The text layer's text is transparent over the
+   drawn page, so only the line shows. */
+.react-pdf__Page__textContent mark.cite-highlight {
+  background: transparent;
+  color: transparent;
+  box-shadow: inset 0 -2px 0 rgb(59 130 246 / 0.8);
+}

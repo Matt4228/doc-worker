@@ -23,3 +23,7 @@ export interface CiteTarget {
     page: number;
     text: string | null;
 }
+
+/** A citation click on its way to the viewer. seq goes up on every click,
+ *  so clicking the same chip twice jumps twice. */
+export type Jump = CiteTarget & { seq: number };

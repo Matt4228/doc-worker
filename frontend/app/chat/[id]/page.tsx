@@ -6,7 +6,7 @@ import Link from "next/link";
 import ChatWindow from "@/components/ChatWindow";
 import DocumentPane from "@/components/DocumentPane";
 import { apiFetch, UnauthorizedError } from "@/lib/api";
-import type { DocumentDetail } from "@/lib/types";
+import type { CiteTarget, DocumentDetail, Jump } from "@/lib/types";
 
 type Load = { status: "loading" } | { status: "ready"; doc: DocumentDetail } | { status: "missing" } | { status: "error" };
 type Tab = "document" | "chat";
@@ -16,6 +16,14 @@ export default function ChatPage() {
     const [load, setLoad] = useState<Load>({ status: "loading" });
     // Only used below the lg breakpoint, where the panes become tabs.
     const [tab, setTab] = useState<Tab>("chat");
+    const [jump, setJump] = useState<Jump | null>(null);
+
+    // A chip or source card was clicked: show that page. On phones the
+    // document is behind its tab, so switch to it (desktop shows both).
+    const cite = (target: CiteTarget) => {
+        setJump((prev) => ({ ...target, seq: (prev?.seq ?? 0) + 1 }));
+        setTab("document");
+    };
 
     useEffect(() => {
         let cancelled = false;
@@ -93,7 +101,7 @@ export default function ChatPage() {
                         aria-labelledby="tab-document"
                         className={`${tab === "document" ? "flex" : "hidden"} min-w-0 flex-1 flex-col bg-gray-900 lg:flex`}
                     >
-                        <DocumentPane doc={doc} />
+                        <DocumentPane doc={doc} jump={jump} />
                     </section>
                     <section
                         id="pane-chat"
@@ -101,7 +109,7 @@ export default function ChatPage() {
                         aria-labelledby="tab-chat"
                         className={`${tab === "chat" ? "flex" : "hidden"} w-full shrink-0 flex-col lg:flex lg:w-[440px] lg:border-l lg:border-gray-800 xl:w-[480px]`}
                     >
-                        <ChatWindow documentId={doc.id} filename={doc.filename} onCite={() => {}} />
+                        <ChatWindow documentId={doc.id} filename={doc.filename} onCite={cite} />
                     </section>
                 </div>
             )}
