@@ -239,7 +239,7 @@ async def main() -> int:
         print("ANTHROPIC_EVAL_API_KEY is not set. The eval never uses the demo's key.", file=sys.stderr)
         return 1
     client = anthropic.AsyncAnthropic(api_key=key)
-    pool = await asyncpg.create_pool(os.environ["DATABASE_URL"], max_size=CONCURRENCY + 1)
+    pool = await asyncpg.create_pool(os.environ["DATABASE_URL"], min_size=1, max_size=CONCURRENCY + 1)
     try:
         async with pool.acquire() as conn:
             await conn.execute(SCHEMA_SQL)
@@ -263,7 +263,7 @@ async def main() -> int:
                             too_long.add(document)
                         row = {"document": document, "id": question["id"], "kind": question["kind"], "method": method,
                                "status": "does not fit" if method == "whole" else "error", "error": str(e)}
-                    except anthropic.APIError as e:
+                    except Exception as e:  # any one failure becomes an error row; the run keeps going
                         row = {"document": document, "id": question["id"], "kind": question["kind"], "method": method,
                                "status": "error", "error": str(e)}
                 done += 1
