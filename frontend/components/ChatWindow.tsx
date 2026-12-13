@@ -3,15 +3,19 @@
 import { useState, useRef, useEffect } from "react";
 import { apiFetch } from "@/lib/api";
 import Markdown from "@/components/Markdown";
+import SourcesRow from "@/components/SourcesRow";
+import type { CiteTarget, Source } from "@/lib/types";
 
 interface Message {
     role: "user" | "assistant";
     content: string;
+    sources?: Source[];
 }
 
 interface Props {
     documentId: string;
     filename?: string;
+    onCite: (t: CiteTarget) => void;
 }
 
 // Matches MAX_MESSAGE_CHARS in backend/models.py.
@@ -28,7 +32,7 @@ const SUGGESTIONS = [
     "List any dates, deadlines, or numbers it mentions",
 ];
 
-export default function ChatWindow({ documentId, filename }: Props) {
+export default function ChatWindow({ documentId, filename, onCite }: Props) {
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState("");
     const [loading, setLoading] = useState(false);
@@ -75,7 +79,7 @@ export default function ChatWindow({ documentId, filename }: Props) {
                 throw typeof body?.detail === "string" ? new ChatError(body.detail) : new Error(`HTTP ${res.status}`);
             }
             const data = await res.json();
-            setMessages((prev) => [...prev, { role: "assistant", content: data.answer }]);
+            setMessages((prev) => [...prev, { role: "assistant", content: data.answer, sources: data.sources }]);
         } catch (err) {
             // Take the unanswered question back out so Retry doesn't send it twice.
             setMessages(previous);
@@ -130,7 +134,12 @@ export default function ChatWindow({ documentId, filename }: Props) {
                                     </p>
                                 </div>
                             ) : (
-                                <Markdown key={i}>{msg.content}</Markdown>
+                                <div key={i}>
+                                    <Markdown sources={msg.sources} onCite={onCite}>
+                                        {msg.content}
+                                    </Markdown>
+                                    {msg.sources && <SourcesRow sources={msg.sources} onCite={onCite} />}
+                                </div>
                             ),
                         )}
                         {loading && (

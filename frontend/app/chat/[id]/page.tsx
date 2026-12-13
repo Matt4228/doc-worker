@@ -101,7 +101,7 @@ export default function ChatPage() {
                         aria-labelledby="tab-chat"
                         className={`${tab === "chat" ? "flex" : "hidden"} w-full shrink-0 flex-col lg:flex lg:w-[440px] lg:border-l lg:border-gray-800 xl:w-[480px]`}
                     >
-                        <ChatWindow documentId={doc.id} filename={doc.filename} />
+                        <ChatWindow documentId={doc.id} filename={doc.filename} onCite={() => {}} />
                     </section>
                 </div>
             )}

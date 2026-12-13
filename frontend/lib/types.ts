@@ -9,3 +9,17 @@ export interface DocumentDetail {
     /** Extracted text, shown when there's no file to render. */
     content: string;
 }
+
+/** One citation target from the server. Mirrors Source in backend/models.py:
+ *  a retrieved passage (id and text set), with its page when known. */
+export interface Source {
+    id: number | null;
+    page: number | null;
+    text: string | null;
+}
+
+/** What a chip or a source card asks the document viewer to show. */
+export interface CiteTarget {
+    page: number;
+    text: string | null;
+}
