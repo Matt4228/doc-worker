@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { apiFetch } from "@/lib/api";
-import type { DocumentDetail } from "@/lib/types";
+import type { DocumentDetail, Jump } from "@/lib/types";
 import PageSkeleton from "@/components/PageSkeleton";
 
 // pdf.js needs browser APIs, so the viewer is never rendered on the server.
@@ -15,14 +15,14 @@ const PdfViewer = dynamic(() => import("@/components/PdfViewer"), {
 
 type FileState = { status: "loading" } | { status: "ready"; url: string } | { status: "failed" };
 
-export default function DocumentPane({ doc }: { doc: DocumentDetail }) {
+export default function DocumentPane({ doc, jump }: { doc: DocumentDetail; jump: Jump | null }) {
     if (!doc.has_file) {
         return <TextView doc={doc} />;
     }
-    return <StoredPdf doc={doc} />;
+    return <StoredPdf doc={doc} jump={jump} />;
 }
 
-function StoredPdf({ doc }: { doc: DocumentDetail }) {
+function StoredPdf({ doc, jump }: { doc: DocumentDetail; jump: Jump | null }) {
     const [file, setFile] = useState<FileState>({ status: "loading" });
 
     // Fetched through apiFetch so the demo password is attached, then handed
@@ -53,7 +53,7 @@ function StoredPdf({ doc }: { doc: DocumentDetail }) {
     if (file.status === "failed") {
         return <TextView doc={doc} notice="The PDF couldn't be displayed, so this is its extracted text." />;
     }
-    return <PdfViewer url={file.url} onError={() => setFile({ status: "failed" })} />;
+    return <PdfViewer url={file.url} onError={() => setFile({ status: "failed" })} jump={jump} />;
 }
 
 function TextView({ doc, notice }: { doc: DocumentDetail; notice?: string }) {

@@ -5,6 +5,7 @@ import { Document, Page, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/TextLayer.css";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import PageSkeleton from "@/components/PageSkeleton";
+import type { Jump } from "@/lib/types";
 
 // Must be set in the same module that renders <Document>/<Page>, or
 // react-pdf's own default can overwrite it (see the react-pdf README).
@@ -23,12 +24,24 @@ const OPTIONS = {
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const FIT_INDEX = 2; // 1 = fit to the pane's width
 
+/** Lowercased with whitespace runs collapsed, so a PDF's text pieces and
+ *  the cited passage compare equal despite line breaks and spacing. */
+function normalize(text: string): string {
+    return text.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/** customTextRenderer's result is inserted as HTML, so escape the PDF's text. */
+function escapeHtml(text: string): string {
+    return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
 interface Props {
     url: string;
     onError: () => void;
+    jump: Jump | null;
 }
 
-export default function PdfViewer({ url, onError }: Props) {
+export default function PdfViewer({ url, onError, jump }: Props) {
     const scrollRef = useRef<HTMLDivElement>(null);
     const [numPages, setNumPages] = useState(0);
     // Height / width of page 1, used to size pages that haven't rendered yet.
@@ -102,6 +115,36 @@ export default function PdfViewer({ url, onError }: Props) {
         });
     };
 
+    // Scroll to a cited page. Waits for the PDF to load and for the pane's
+    // real width (on phones it's hidden behind the Chat tab until the click
+    // switches tabs), so page heights are final first. Scrolling there makes
+    // the IntersectionObserver draw the page. `landed` stops a jump from
+    // repeating when the pane is hidden and shown again.
+    const landed = useRef(0);
+    useEffect(() => {
+        if (!jump || jump.seq === landed.current || !measured || jump.page > numPages) return;
+        const frame = requestAnimationFrame(() => {
+            landed.current = jump.seq;
+            scrollRef.current?.querySelector(`[data-page="${jump.page}"]`)?.scrollIntoView({ block: "start" });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [jump, numPages, measured]);
+
+    // On the cited page, highlight each piece of the PDF's text that appears
+    // in the cited passage. Pieces under 4 characters are skipped, since
+    // short ones like "a" or "git" would match almost anywhere.
+    const passage = jump?.text ? normalize(jump.text) : null;
+    const highlightText = useCallback(
+        ({ str }: { str: string }) => {
+            const piece = normalize(str);
+            const safe = escapeHtml(str);
+            return passage && piece.length >= 4 && passage.includes(piece)
+                ? `<mark class="cite-highlight">${safe}</mark>`
+                : safe;
+        },
+        [passage],
+    );
+
     return (
         <div className="flex h-full min-h-0 flex-col">
             <div className="flex h-11 shrink-0 items-center justify-between border-b border-gray-800 px-4 text-xs text-gray-400">
@@ -166,7 +209,12 @@ export default function PdfViewer({ url, onError }: Props) {
                             style={{ width: pageWidth, minHeight: Math.round(pageWidth * aspect) }}
                         >
                             {nearby.has(n) && (
-                                <Page pageNumber={n} width={pageWidth} loading={null} />
+                                <Page
+                                    pageNumber={n}
+                                    width={pageWidth}
+                                    loading={null}
+                                    customTextRenderer={passage && n === jump?.page ? highlightText : undefined}
+                                />
                             )}
                         </div>
                     ))}

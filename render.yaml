@@ -21,6 +21,8 @@ services:
         sync: false
       - key: DEMO_PASSWORD
         sync: false
+      - key: VOYAGE_API_KEY
+        sync: false
       # The Vercel URL, which only exists after the frontend's first deploy.
       - key: ALLOWED_ORIGINS
         sync: false
